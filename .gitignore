@@ -1,0 +1,24 @@
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+dist-server/
+
+# Test coverage
+coverage/
+
+# Logs
+*.log
+
+# IDE configuration
+.idea/
+.vscode/
+
+# OS files
+.DS_Store
