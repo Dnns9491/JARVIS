@@ -4,7 +4,11 @@
 
 JARVIS combines PolyAI's real-time conversational intelligence with financial market data, web research and weather forecasts. Talk naturally, ask follow-up questions, switch languages or simply say **"Hey JARVIS"** to get started.
 
-Built as a personal software engineering project exploring real-time audio, AI tool calling and modular agent architecture. Runs locally in your browser with your own API keys.
+The project began after I was invited by PolyAI to attend a developer event at their headquarters, where I had the opportunity to explore their conversational AI technology, exchange ideas with fellow developers and build the initial version of JARVIS.
+
+I have since continued developing JARVIS independently, exploring real-time audio processing, AI tool calling, modular agent architecture and external service integrations.
+
+Runs locally in your browser with your own API keys.
 
 [Getting started](#getting-started) · [Features](#features) · [Architecture](#architecture) · [Troubleshooting](#troubleshooting)
 
