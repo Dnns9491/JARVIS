@@ -1,156 +1,532 @@
-# J.A.R.V.I.S. — Personal Financial Intelligence Assistant
+# J.A.R.V.I.S.
 
-A lightweight, local-first web application inspired by Marvel's JARVIS, combining **PolyAI Dialog-RSN-1** for real-time voice and text intelligence with **Finnhub** for live market quotes, company news, breaking financial headlines, earnings calendars, and watchlist movers.
+**A voice-first, multilingual personal AI companion inspired by Iron Man.**
+
+JARVIS combines PolyAI's real-time conversational intelligence with financial market data, web research and weather forecasts. Talk naturally, ask follow-up questions, switch languages or simply say **"Hey JARVIS"** to get started.
+
+Built as a personal software engineering project exploring real-time audio, AI tool calling and modular agent architecture. Runs locally in your browser with your own API keys.
+
+[Getting started](#getting-started) · [Features](#features) · [Architecture](#architecture) · [Troubleshooting](#troubleshooting)
+
+---
 
 ## Features
 
-- **Real-time Voice & Text**: Powered by PolyAI Dialog-RSN-1 over a secure backend WebSocket relay (`X-API-KEY` stays strictly server-side). Supports natural voice barge-in/interruption via Web Audio `AudioWorklet` (PCM16 capture) and 24 kHz PCM16 streaming playback.
-- **Financial Intelligence Tools**: Six server-side tools registered with PolyAI Dialog-RSN-1 (`get_stock_quote`, `get_company_news`, `get_market_news`, `get_earnings_calendar`, `get_market_movers`, `get_market_overview`) with TTL caching, rate-limit protection, and explicit `LIVE` / `DELAYED` / `HISTORICAL` / `SCHEDULED` / `UNAVAILABLE` provenance badges.
-- **JARVIS Command Centre UI**: Minimalist dark navy HUD with a state-reactive concentric ring visualizer (`idle`, `listening`, `processing`, `speaking`), four quick-action briefing cards, live Europe/London clock, audio mute, and transcript provenance badges.
-- **Credit-Conscious Session Lifecycle**: Sessions connect on demand (never automatically on page load) and automatically disconnect after inactivity (`IDLE_TIMEOUT_SECONDS`, default `180`s) to avoid unnecessary per-minute PolyAI billing.
+| Feature | What you can do |
+| --- | --- |
+| Voice & Text | Talk naturally, interrupt responses or type a message. |
+| Hands-Free Activation | Wake JARVIS with your voice and return to silent standby. |
+| Financial Intelligence | Explore stocks, earnings, company news and watchlist movers. |
+| Web Research | Ask about current affairs, technology, sports and breaking news, with source links. |
+| Weather & Time | Get forecasts and current date/time information. |
+| Multilingual Conversation | Switch between nine supported languages, translate phrases or practise speaking. |
+| Personalisation | Change voices, adjust humour, response detail and expressive speech. |
+| Interactive Interface | Audio-reactive circular visualiser, quick actions and an intelligence log. |
 
-## Prerequisites
+---
 
-- **Node.js** v20+ (tested on Node v22)
-- A **PolyAI Studio API key** (`POLY_API_KEY`) from [studio.poly.ai](https://studio.poly.ai)
-- A **Finnhub API key** (`FINNHUB_API_KEY`) from [finnhub.io](https://finnhub.io)
+## Getting Started
 
-## Installation & Configuration
+### 1. Prerequisites
 
-1. Install dependencies:
+Before running JARVIS, make sure you have:
 
-   ```bash
-   npm install
-   ```
+- [Node.js](https://nodejs.org/) v20 or newer (tested with Node.js 22).
+- [Git](https://git-scm.com/downloads).
+- A modern browser, preferably Chrome or Edge.
+- A microphone for voice interaction.
+- An internet connection.
 
-2. Create your local `.env` file from `.env.example`:
+### 2. Obtain Your API Keys
 
-   ```bash
-   cp .env.example .env
-   ```
+JARVIS uses external services to provide its intelligence capabilities. You will need your own API keys.
 
-3. Fill in your API keys in `.env`:
+| Service | Purpose | Required? |
+| --- | --- | --- |
+| PolyAI | Voice and conversational intelligence | Yes |
+| Finnhub | Financial market data | Optional |
+| Tavily | Web research and news | Optional |
+| Open-Meteo | Weather forecasts | No key required |
 
-   ```env
-   POLY_API_KEY=your_polyai_api_key
-   FINNHUB_API_KEY=your_finnhub_api_key
-   ```
+#### PolyAI
 
-   > **Regional PolyAI Studio Note:** If your workspace is hosted on a regional Studio (for example `studio.us.poly.ai` or `studio.uk.poly.ai`), set `DIALOG_REALTIME_URL` accordingly (e.g. `wss://api.us.poly.ai/v1/realtime`). A key used against the wrong region returns `401 Unauthorized`.
+1. Visit [PolyAI Studio](https://studio.poly.ai/).
+2. Create an account or sign in.
+3. Navigate to API Keys.
+4. Generate an API key for Dialog-RSN-1.
+5. Save your key securely.
 
-   > **Optional Customisation:** You can also configure `WATCHLIST_SYMBOLS`, `POLY_VOICE_ID` (a Cartesia voice ID), `IDLE_TIMEOUT_SECONDS`, and `PORT` in `.env`.
+PolyAI is a metered service. Check your available credits and [pricing](https://poly.ai/pricing) before starting a session.
 
-## Running Locally
+#### Finnhub (Optional)
 
-Start both the Node.js backend relay (`127.0.0.1:8787`) and the Vite React frontend (`localhost:5173`) with a single command:
+1. Visit [Finnhub](https://finnhub.io/register).
+2. Create a free account.
+3. Navigate to your [dashboard](https://finnhub.io/dashboard).
+4. Copy your API key.
+
+Finnhub offers a limited free tier suitable for personal projects. Some financial data and endpoints require a paid subscription.
+
+#### Tavily (Optional)
+
+1. Visit [Tavily](https://app.tavily.com/).
+2. Create an account.
+3. Open your dashboard.
+4. Create or copy your API key.
+
+Tavily offers a free Researcher plan for web searches. Review its usage limits and billing settings before enabling paid usage.
+
+#### Open-Meteo
+
+No registration or API key is required for personal, non-commercial use.
+
+### 3. Clone the Repository
+
+Open your terminal and run:
+
+```bash
+git clone https://github.com/Dnns9491/JARVIS.git
+cd JARVIS
+```
+
+Install the project dependencies:
+
+```bash
+npm ci
+```
+
+### 4. Configure Your Environment
+
+Create a local environment file using the provided template:
+
+```bash
+cp .env.example .env
+```
+
+For Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Open the newly created `.env` file in your preferred editor and enter your API keys:
+
+```env
+POLY_API_KEY=your_polyai_api_key
+FINNHUB_API_KEY=your_finnhub_api_key
+TAVILY_API_KEY=your_tavily_api_key
+```
+
+Leave optional API keys blank if you do not wish to use those capabilities. JARVIS automatically enables tools based on your configuration.
+
+> [!IMPORTANT]
+> Never share your API keys or commit your `.env` file to Git.
+> The `.env` file is excluded from version control.
+
+On macOS or Linux, you can additionally restrict access to your environment file:
+
+```bash
+chmod 600 .env
+```
+
+### 5. Launch JARVIS
+
+Start the frontend and backend together:
 
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173) in your browser.
+Open the following address in your browser:
 
-> **Tip for Voice Mode:** Use headphones if possible to minimise acoustic echo, and ensure you open the app via `http://localhost:5173` (browsers restrict microphone access on non-localhost HTTP origins).
+**http://localhost:5173**
 
-## Production Build & Tests
+Enable your microphone, grant browser permissions and start talking to JARVIS. You can also interact using the text input.
 
-```bash
-# Run unit tests
-npm test
+To stop the application, press `Ctrl+C` in your terminal.
 
-# Typecheck frontend and backend
-npm run typecheck
+> [!TIP]
+> Headphones are recommended to minimise acoustic feedback during voice conversations.
 
-# Build frontend (dist/) and backend (dist-server/)
-npm run build
+---
 
-# Run production server (serves both API/WebSocket relay and built UI on PORT)
-npm start
+## Try It Out
+
+Not sure what to ask? Here are some examples:
+
+### Financial Intelligence
+
+- "JARVIS, give me a market briefing."
+- "What's happening with Nvidia today?"
+- "When is Apple's next earnings announcement?"
+- "Which stocks on my watchlist are performing well?"
+
+### Web Research
+
+- "What's happening in the world today?"
+- "Tell me about the latest developments in artificial intelligence."
+- "What's the latest Arsenal score?"
+- "Find me the latest technology news."
+
+### Everyday Assistance
+
+- "Will it rain in London tomorrow?"
+- "What time is it?"
+- "Explain quantum computing in simple terms."
+- "Let's practise Spanish."
+- "Translate your last answer into French."
+
+### Conversation Controls
+
+- "Hey JARVIS."
+- "Stop."
+- "Thanks, that's all."
+
+---
+
+## Personalise Your Experience
+
+Open the **Settings** menu to customise JARVIS.
+
+| Setting | Description |
+| --- | --- |
+| Voice | Choose between available Cartesia voices. |
+| Language | Automatically detect or select a preferred language. |
+| Response Detail | Concise, balanced or detailed responses. |
+| Humour | Off, subtle or witty. |
+| Expressive Speech | Enable more expressive voice delivery. |
+
+Supported languages include:
+
+- English (UK)
+- Spanish
+- French
+- German
+- Dutch
+- Portuguese
+- Arabic
+- Japanese
+- Mandarin
+
+Switch languages naturally during a conversation without restarting your session.
+
+Available voices may vary depending on your PolyAI deployment.
+
+---
+
+## Hands-Free Mode
+
+JARVIS supports hands-free interaction through wake-word detection.
+
+### Standby
+
+Say:
+
+> "Thanks, that's all."
+
+JARVIS stops streaming conversational audio to PolyAI and enters standby mode.
+
+To reactivate it, simply say:
+
+> "Hey JARVIS."
+
+### Microphone Mute
+
+Explicitly muting the microphone disables both conversation audio and wake-word detection.
+
+Voice commands cannot override an explicit microphone mute.
+
+### Automatic Disconnection
+
+Inactive PolyAI sessions automatically disconnect after 180 seconds by default to reduce unnecessary API credit consumption.
+
+<details>
+<summary><strong>Optional: Configure on-device wake-word detection</strong></summary>
+
+### Picovoice Porcupine
+
+For on-device wake-word detection, JARVIS supports Picovoice Porcupine WebAssembly.
+
+1. Create an account at the [Picovoice Console](https://console.picovoice.ai/).
+2. Copy your AccessKey.
+3. Add the following to your `.env` file:
+
+```env
+VITE_PICOVOICE_ACCESS_KEY=your_access_key
 ```
+
+4. Download `porcupine_params.pv` from the [Porcupine GitHub repository](https://github.com/Picovoice/porcupine/tree/master/lib/common).
+5. Place the downloaded file inside:
+
+```text
+public/porcupine/porcupine_params.pv
+```
+
+6. Optionally train a custom "Hey JARVIS" keyword for Web (WASM) and save it as:
+
+```text
+public/porcupine/hey-jarvis.ppn
+```
+
+If a custom keyword is not provided, JARVIS uses Porcupine's built-in Jarvis keyword.
+
+7. Restart the development server.
+
+### Browser Speech Recognition
+
+If Picovoice is not configured, JARVIS falls back to browser-based speech recognition on supported browsers.
+
+This requires no additional API key but may use your browser or operating system provider's online speech services.
+
+For more information, see the [Porcupine Web documentation](https://picovoice.ai/docs/quick-start/porcupine-web/).
+
+> [!NOTE]
+> Vite exposes variables prefixed with `VITE_` to browser code.
+> The Picovoice AccessKey is used by the client SDK and is not a backend-only secret.
+> Do not distribute a configured production build containing your personal key.
+
+</details>
+
+---
 
 ## Architecture
 
-```
-Browser (React + Vite + Web Audio + Local Wake-Word Engine)
-  ├── GET  /api/config, /api/health
-  └── WS   /realtime-relay?sampleRate=48000&localWake=1
-                │
-                ▼
-Node.js Backend Relay (server/polyai/relay.ts)
-  ├── Holds API keys (never sent to browser)
-  ├── Connects to wss://api.studio.poly.ai/v1/realtime
-  ├── Composes system prompt via server/agent/persona.ts
-  │     ├── identity.ts                  (JARVIS personality & UK English)
-  │     ├── conversationalInstructions.ts (natural companion engagement & silence)
-  │     ├── financialInstructions.ts     (included only when Finnhub is configured)
-  │     ├── researchInstructions.ts      (general knowledge; advertises only active tools)
-  │     ├── securityInstructions.ts      (universal credential & prompt-injection guards)
-  │     └── contextInstructions.ts       (dynamic London time/date, watchlist, active tools)
-  ├── Enforces deterministic stop/standby via server/agent/conversationGate.ts
-  └── Registers & dispatches tools via server/agent/toolRegistry.ts
-        ├── Financial Capability  (Finnhub tools — enabled when FINNHUB_API_KEY is set)
-        ├── Web Research Capability (Tavily search_web / search_news — enabled when TAVILY_API_KEY is set)
-        ├── Weather Capability    (Open-Meteo current & forecast — no API key required)
-        ├── Date & Time Capability (Local server clock get_current_datetime — always enabled)
-        └── Control Capability    (enter_standby, stay_silent — always enabled)
+JARVIS uses a modular architecture that separates the user interface, conversational intelligence and external capabilities.
+
+```mermaid
+flowchart TD
+    A[React + TypeScript UI] <-->|WebSocket Audio & Text| B[Node.js Backend]
+    B <-->|Conversation & Tool Calls| C[PolyAI Dialog-RSN-1]
+    B --> D[Capability Registry]
+    D --> E[Finnhub - Finance]
+    D --> F[Tavily - Web Research]
+    D --> G[Open-Meteo - Weather]
+    D --> H[Local Clock & Controls]
+    I[Modular Persona Instructions] --> B
 ```
 
-### Live Capabilities & Environment Variables
+### Technology Stack
 
-| Capability | Env Variable(s) | Notes |
-| --- | --- | --- |
-| PolyAI Voice Session | `POLY_API_KEY` | Required for real-time voice & conversation |
-| Financial Intelligence | `FINNHUB_API_KEY`, `WATCHLIST_SYMBOLS` | Dynamic stock discovery, quotes, fundamentals, earnings, news |
-| Live Web & News Search | `TAVILY_API_KEY` | Optional; enables `search_web` & `search_news` via Tavily (`basic` depth) |
-| Weather Intelligence | `DEFAULT_LOCATION` *(optional)* | Powered by Open-Meteo (no API key required); Celsius & local timezone |
-| Live Server Clock | *(none)* | Always enabled via `get_current_datetime` (`Europe/London` default) |
+| Technology | Purpose |
+| --- | --- |
+| React | User interface |
+| TypeScript | Type-safe application development |
+| Vite | Frontend tooling and build system |
+| Node.js | Backend server |
+| WebSockets | Real-time bidirectional communication |
+| Web Audio API | Audio capture and playback |
+| PolyAI Dialog-RSN-1 | Conversational intelligence |
+| Cartesia | Voice synthesis |
+| Finnhub | Financial intelligence |
+| Tavily | Web research |
+| Open-Meteo | Weather intelligence |
+| Picovoice | Optional on-device wake-word detection |
 
-### Native PolyAI Dialog-RSN-1 Features
+The backend manages API credentials, session lifecycle and tool execution.
 
-Click the **Settings** cog in the top header to configure non-sensitive preferences (persisted in browser `localStorage`; API keys remain strictly on the backend):
+A modular persona composer separates conversational behaviour from domain-specific instructions, while deterministic application controls manage standby, muting and stop commands.
 
-- **Multilingual & Translation (`poly_response_language` + `set_language`)**: Supports Automatic mode plus English (UK default), Spanish, French, German, Dutch, Portuguese, Arabic, Japanese, and Mandarin. Say *"JARVIS, let's speak Spanish"* to switch languages mid-session without reconnecting, or *"Translate what I just said into French"* for a one-off translation without changing the active language.
-- **Configurable Cartesia Voices (`audio.output.voice`)**: Switch between Deployment Default and verified public Cartesia Sonic voices (Archie British Male, Gemma British Female, Daniel Professional, Skylar Calm Female, Jacqueline Multilingual) with live voice preview and automatic fallback if `audio_synthesis_failed` occurs.
-- **Expressive Speech & Delivery**: Optional Cartesia `[laughter]` and `<emotion value="..."/>` delivery (control tags are automatically stripped from the Intelligence Log), plus Concise / Balanced / Detailed response depth and Off / Subtle / Witty humour levels.
-- **Native Citations (`poly_knowledge` & `poly_cited_topics`)**: Tavily search results are attached as `poly_knowledge` topics so Dialog-RSN-1's `poly_cited_topics` are mapped back to real source URLs and highlighted as verified **Cited** links in the Intelligence Log.
+New capabilities can be introduced without rewriting the core conversational system.
 
-### Modifying Personality vs Capabilities
+<details>
+<summary><strong>Project Structure</strong></summary>
 
-- **Changing JARVIS's personality**: Edit `server/agent/instructions/identity.ts` (tone, UK English, "Sir") or `server/agent/instructions/conversationalInstructions.ts` (conversational style, silence comfort) without touching financial logic or tool schemas.
-- **Deterministic controls vs persona instructions**: `server/agent/conversationGate.ts` handles deterministic application-level rules (explicit stop commands, standalone standby endings, deliberate wake phrases, empty transcripts, and isolated filler acknowledgements). Natural conversational judgement is left to PolyAI via `conversationalInstructions.ts`. Application-level privacy, mute, and stop controls always take precedence over persona instructions.
-- **Adding a new capability (e.g. Web Search or Weather)**:
-  1. Create a service under `server/services/` (for example, `webSearchTools.ts`).
-  2. Export a `ToolCapabilityProvider` (`id`, `label`, `isAvailable()`, `getTools()`) and register it inside `createDefaultToolRegistry()` in `server/agent/toolRegistry.ts`.
-  3. Unconfigured capabilities (`isAvailable() === false`) are automatically excluded from both PolyAI's tool list and the composed persona prompt.
+```text
+JARVIS/
+├── public/
+├── src/                          # React frontend
+├── server/
+│   ├── agent/
+│   │   ├── instructions/         # Modular agent instructions
+│   │   ├── persona.ts            # Persona composition
+│   │   ├── conversationGate.ts   # Conversation controls
+│   │   └── toolRegistry.ts       # Capability registration
+│   ├── polyai/
+│   │   └── relay.ts              # Real-time WebSocket relay
+│   └── services/                 # External integrations
+├── tests/
+├── .env.example
+├── .gitignore
+├── package.json
+└── README.md
+```
 
-## Finnhub Free-Tier Limitations
+</details>
 
-- Finnhub's free tier primarily covers US equities and allows up to 60 requests/minute. The backend enforces a 55 req/min safety guard and short TTL caches (30s for quotes, 120s for news, 180s for earnings).
-- `get_market_movers` evaluates your configured watchlist (default: `NVDA, AVGO, AMD, AAPL, MSFT, AMZN, GOOGL, META, TSLA, PLTR`) and explicitly labels results as watchlist movers rather than whole-market movers.
-- If any endpoint returns `403` (subscription-restricted) or `429` (rate-limited), JARVIS reports the limitation honestly without fabricating data.
+<details>
+<summary><strong>Extending JARVIS</strong></summary>
 
-## Hands-Free Wake-Word Activation ("Hey JARVIS")
+### Modifying the Personality
 
-JARVIS separates **Standby** (`wake-word-only`) from **Explicit Microphone Mute** (`disabled`):
+JARVIS's personality is separated from its functional capabilities.
 
-- **Standby (`wake-word-only`)**: Saying *"thanks, that's all"* or *"all good"* stops streaming audio to PolyAI, releases the conversation mic stream, and activates local wake-word detection. Saying *"Hey JARVIS"* (or *"Hey JARVIS, give me a market briefing"*) reactivates JARVIS automatically — even minutes later after the PolyAI WebSocket has idled out and disconnected.
-- **Muted (`disabled`)**: Clicking **Mute Mic** disables both conversation audio capture and wake-word detection. Voice commands cannot override an explicit mute.
+Modify:
 
-### Local Wake-Word Engines
+```text
+server/agent/instructions/identity.ts
+```
 
-1. **Picovoice Porcupine WebAssembly (Recommended — 100% local on-device WASM)**:
-   - Free for personal use via [Picovoice Console](https://console.picovoice.ai/) (up to 3 custom wake words, no paid plan required for personal projects).
-   - Set `VITE_PICOVOICE_ACCESS_KEY=<your-access-key>` in `.env`.
-   - Download `porcupine_params.pv` from [Picovoice Porcupine GitHub (`lib/common/porcupine_params.pv`)](https://github.com/Picovoice/porcupine/tree/master/lib/common) and place it at `public/porcupine/porcupine_params.pv`.
-   - Optionally train a custom `"Hey Jarvis"` Web (WASM) `.ppn` model in Picovoice Console and save it at `public/porcupine/hey-jarvis.ppn`. If omitted, JARVIS automatically uses Porcupine's built-in `Jarvis` keyword (`BuiltInKeyword.Jarvis`).
-2. **Zero-Key Fallback (Browser `SpeechRecognition`)**:
-   - Works out of the box in Chrome, Edge, and Safari without any Picovoice key or model files.
-   - Note that browser `SpeechRecognition` relies on the browser's built-in speech engine (which may use OS/vendor speech services on some platforms). For strictly offline on-device audio processing, configure Porcupine above.
+to change its identity, personality and tone.
 
-## Extending for Future Features
+Modify:
 
-The codebase is modularised so planned enhancements can be added cleanly without rewrites:
+```text
+server/agent/instructions/conversationalInstructions.ts
+```
 
-- **Trading 212 portfolio integration**: Add `server/services/trading212.ts` and register portfolio tools in `server/polyai/tools.ts`.
-- **Scheduled morning briefings & breaking news alerts**: Add a scheduler under `server/services/` that pushes server-initiated events over the WebSocket relay.
-- **Custom watchlists & persistent memory**: Replace the env-loaded watchlist in `server/config.ts` and seed prior conversation items in `server/polyai/relay.ts`.
+to change its conversational behaviour.
+
+### Adding a New Capability
+
+1. Create a service under `server/services/`.
+2. Implement the required tool definitions and business logic.
+3. Export a `ToolCapabilityProvider`.
+4. Register it through `createDefaultToolRegistry()` in:
+
+```text
+server/agent/toolRegistry.ts
+```
+
+Unconfigured capabilities are automatically excluded from the available tool list and composed agent instructions.
+
+This allows new integrations to be introduced independently of existing capabilities.
+
+</details>
+
+---
+
+## Configuration
+
+<details>
+<summary><strong>Additional Environment Variables</strong></summary>
+
+The following variables can be configured in your `.env` file.
+
+| Variable | Description |
+| --- | --- |
+| `POLY_API_KEY` | Required PolyAI API key. |
+| `FINNHUB_API_KEY` | Enables financial intelligence. |
+| `TAVILY_API_KEY` | Enables web and news research. |
+| `DIALOG_REALTIME_URL` | Overrides the PolyAI WebSocket endpoint for your region. |
+| `POLY_VOICE_ID` | Overrides the default voice. |
+| `WATCHLIST_SYMBOLS` | Comma-separated list of stocks to monitor. |
+| `DEFAULT_LOCATION` | Default location for weather queries. |
+| `IDLE_TIMEOUT_SECONDS` | Automatic session disconnection timeout. Default: `180`. |
+| `PORT` | Backend server port. Default: `8787`. |
+| `VITE_PICOVOICE_ACCESS_KEY` | Optional client-side wake-word detection key. |
+
+Refer to `.env.example` for the available configuration options.
+
+</details>
+
+---
+
+## Development
+
+Run the automated tests:
+
+```bash
+npm test
+```
+
+Run TypeScript checks:
+
+```bash
+npm run typecheck
+```
+
+Create a production build:
+
+```bash
+npm run build
+```
+
+Start the production server:
+
+```bash
+npm start
+```
+
+---
+
+## Security & Privacy
+
+JARVIS is designed as a local-first personal application.
+
+- PolyAI, Finnhub and Tavily credentials remain on the backend.
+- Environment files containing credentials are excluded from version control.
+- Conversation sessions connect on demand.
+- Inactive sessions automatically disconnect to conserve API credits.
+- Explicit microphone mute disables audio capture and wake-word detection.
+- Non-sensitive application preferences are stored in browser local storage.
+- External API limitations and unavailable data are reported rather than fabricated.
+
+Although the application runs locally, conversational audio, search queries and other relevant information are sent to external service providers when their capabilities are used.
+
+Users are responsible for managing their own API credentials, provider permissions and billing limits.
+
+---
+
+## Troubleshooting
+
+| Issue | Solution |
+| --- | --- |
+| PolyAI returns `401 Unauthorized` | Verify your API key and workspace region. |
+| Microphone is not working | Check browser microphone permissions and ensure you are using localhost or HTTPS. |
+| Wake word is not detected | Check that the microphone is enabled and wake-word detection is configured. |
+| Financial data is unavailable | Verify your Finnhub API key and check provider limits. |
+| Web research is unavailable | Verify your Tavily API key and restart the application. |
+| Selected voice is unavailable | Voice availability depends on your PolyAI deployment. |
+| Unexpected API credit usage | Review your provider dashboard, billing settings and idle timeout. |
+
+### PolyAI Regional Configuration
+
+If your PolyAI workspace is hosted in a specific region, you may need to configure the corresponding WebSocket endpoint.
+
+For example:
+
+```env
+DIALOG_REALTIME_URL=wss://api.uk.poly.ai/v1/realtime
+```
+
+Or:
+
+```env
+DIALOG_REALTIME_URL=wss://api.us.poly.ai/v1/realtime
+```
+
+Using an API key against the incorrect regional endpoint may result in an authentication error.
+
+---
+
+## Roadmap
+
+Potential future enhancements include:
+
+- [ ] Persistent conversational memory
+- [ ] Personalised user profiles
+- [ ] Read-only Trading 212 portfolio integration
+- [ ] Custom financial watchlists
+- [ ] Scheduled morning briefings
+- [ ] Proactive financial and news alerts
+- [ ] Additional AI tool integrations
+
+---
+
+## Acknowledgements
+
+Built using:
+
+- [PolyAI](https://poly.ai/)
+- [Finnhub](https://finnhub.io/)
+- [Tavily](https://tavily.com/)
+- [Open-Meteo](https://open-meteo.com/)
+- [Picovoice](https://picovoice.ai/)
+- [React](https://react.dev/)
+- [Vite](https://vite.dev/)
+
+JARVIS is an independent personal project inspired by Marvel's Iron Man and is not affiliated with Marvel or any of the integrated service providers.
+
+Financial information is provided for informational purposes only and does not constitute investment advice. Market data may be delayed, restricted or incomplete. Watchlist movers do not represent the entire market.
+
+JARVIS does not execute financial trades.
